@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ucv Networking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+  <style>
+    :root {
+      --primary-dark: #0D1B2A;
+      --primary-blue: #1B263B;
+      --accent-blue: #415A77;
+      --white: #FFFFFF;
+      --active: #00E676;
+      --inactive: #78909C;
+      --alert: #FF5252;
+      --text-secondary: #B0BEC5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--primary-dark);
+      color: var(--white);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+    .phone {
+      width: 100%;
+      max-width: 420px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--primary-dark);
+      position: relative;
+    }
+    .screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 90px;
+      display: none;
+    }
+    .screen.active { display: block; }
+    h1 { font-size: 22px; font-weight: 700; }
+    .subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; margin-bottom: 20px; }
+
+    .card {
+      background: var(--primary-blue);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .hero {
+      text-align: center;
+      padding: 24px;
+      background: linear-gradient(135deg, var(--primary-blue), var(--primary-dark));
+      border: 1px solid rgba(0,230,118,0.3);
+    }
+    .pulse-ring {
+      width: 100px; height: 100px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--active);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .pulse-ring.inactive {
+      border-color: var(--inactive);
+      animation: none;
+      opacity: 0.6;
+    }
+    .pulse-ring .material-icons-outlined { font-size: 48px; color: var(--active); }
+    .pulse-ring.inactive .material-icons-outlined { color: var(--inactive); }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0,230,118,0.4); transform: scale(1); }
+      50% { box-shadow: 0 0 20px 8px rgba(0,230,118,0.15); transform: scale(1.03); }
+    }
+    .status-label {
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      color: var(--active);
+      font-size: 14px;
+    }
+    .status-label.inactive { color: var(--inactive); }
+
+    .row { display: flex; gap: 12px; }
+    .metric { flex: 1; }
+    .metric .material-icons-outlined { color: var(--active); font-size: 24px; }
+    .metric-value {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 24px;
+      font-weight: 600;
+      margin: 12px 0 4px;
+    }
+    .metric-label { font-size: 12px; color: var(--text-secondary); }
+
+    .progress-header { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 15px; font-weight: 600; }
+    .progress-header span:last-child { color: var(--active); }
+    .progress-bar {
+      height: 10px;
+      background: rgba(65,90,119,0.4);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--active);
+      border-radius: 8px;
+      transition: width 0.5s;
+    }
+
+    .chart { height: 180px; display: flex; align-items: flex-end; gap: 3px; padding-top: 12px; }
+    .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+    .bar {
+      width: 100%;
+      max-width: 10px;
+      background: linear-gradient(to top, rgba(0,230,118,0.6), var(--active));
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+      transition: height 0.4s;
+    }
+    .bar-label { font-size: 9px; color: var(--text-secondary); margin-top: 4px; }
+
+    .connection {
+      display: flex; align-items: center; gap: 12px;
+      border: 1px solid rgba(0,230,118,0.3);
+    }
+    .conn-icon {
+      width: 36px; height: 36px;
+      background: rgba(0,230,118,0.15);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .conn-icon .material-icons-outlined { color: var(--active); font-size: 20px; }
+    .conn-text { color: var(--active); font-weight: 600; font-size: 14px; flex: 1; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--active); box-shadow: 0 0 6px var(--active); }
+
+    .date-filter {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 12px 16px; cursor: pointer;
+      border: 1px solid rgba(65,90,119,0.5);
+      margin-bottom: 8px;
+    }
+    .date-filter .material-icons-outlined { color: var(--active); font-size: 20px; }
+    input[type="date"] {
+      background: transparent; border: none; color: var(--white);
+      font-family: inherit; font-size: 14px; cursor: pointer;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+
+    .event-item {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 12px;
+    }
+    .event-icon {
+      width: 44px; height: 44px;
+      background: rgba(0,230,118,0.15);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .event-icon .material-icons-outlined { color: var(--active); }
+    .event-title { font-weight: 600; font-size: 15px; }
+    .event-meta { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .event-zone { font-size: 12px; color: var(--accent-blue); margin-top: 2px; }
+    .empty { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+    .empty .material-icons-outlined { font-size: 64px; opacity: 0.4; }
+
+    .control-row { display: flex; align-items: center; gap: 12px; }
+    .control-icon {
+      width: 40px; height: 40px;
+      background: rgba(0,230,118,0.12);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .control-icon .material-icons-outlined { color: var(--active); font-size: 22px; }
+    .control-info { flex: 1; }
+    .control-title { font-weight: 600; font-size: 15px; }
+    .control-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    .switch {
+      width: 52px; height: 28px;
+      background: var(--accent-blue);
+      border-radius: 14px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .switch.on { background: rgba(0,230,118,0.35); }
+    .switch::after {
+      content: '';
+      width: 22px; height: 22px;
+      background: var(--inactive);
+      border-radius: 50%;
+      position: absolute; top: 3px; left: 3px;
+      transition: all 0.3s;
+    }
+    .switch.on::after { left: 27px; background: var(--active); }
+
+    input[type="range"] {
+      width: 100%; margin: 12px 0 8px;
+      accent-color: var(--active);
+    }
+    .range-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); }
+
+    .time-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 0;
+    }
+    .time-btn {
+      background: none; border: none; color: var(--active);
+      font-family: inherit; font-weight: 600; font-size: 15px;
+      cursor: pointer; display: flex; align-items: center; gap: 4px;
+    }
+    .divider { border: none; border-top: 1px solid var(--accent-blue); margin: 12px 0; }
+
+    .btn-save {
+      width: 100%; padding: 14px;
+      background: var(--active); color: var(--primary-dark);
+      border: none; border-radius: 12px;
+      font-family: inherit; font-weight: 700; font-size: 16px;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-save:active { transform: scale(0.98); }
+
+    .info-row {
+      display: flex; justify-content: space-between;
+      padding: 8px 0; font-size: 14px;
+    }
+    .info-row span:first-child { color: var(--text-secondary); font-size: 12px; }
+    .info-row span:last-child { font-weight: 600; }
+    .info-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-weight: 600; }
+    .info-header .material-icons-outlined { color: var(--active); }
+    .brand { text-align: center; margin-top: 24px; }
+    .brand .material-icons-outlined { font-size: 48px; color: rgba(0,230,118,0.6); }
+    .brand-name { color: var(--active); font-weight: 600; margin-top: 8px; }
+
+    .nav {
+      position: fixed; bottom: 0;
+      width: 100%; max-width: 420px;
+      background: var(--primary-dark);
+      display: flex;
+      border-top: 1px solid rgba(65,90,119,0.3);
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+    }
+    .nav-item {
+      flex: 1; padding: 10px 4px 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; color: var(--text-secondary);
+      font-size: 11px; border: none; background: none;
+      font-family: inherit;
+    }
+    .nav-item .material-icons-outlined { font-size: 24px; }
+    .nav-item.active { color: var(--active); }
+
+    .toast {
+      position: fixed; bottom: 80px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--primary-blue);
+      padding: 12px 20px; border-radius: 12px;
+      font-size: 14px; opacity: 0;
+      transition: all 0.3s; pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <!-- INICIO -->
+    <div class="screen active" id="screen-dashboard">
+      <h1>Ucv Networking</h1>
+      <p class="subtitle">Sensor UCV-MG-2026-001</p>
+
+      <div class="card hero" id="hero-card">
+        <div class="pulse-ring" id="pulse-ring">
+          <span class="material-icons-outlined">sensors</span>
+        </div>
+        <div class="status-label" id="status-label">SISTEMA ACTIVO</div>
+        <p class="subtitle" style="margin:8px 0 0" id="status-desc">Monitoreo en tiempo real activo</p>
+      </div>
+
+      <div class="row">
+        <div class="card metric">
+          <span class="material-icons-outlined">notifications_active</span>
+          <div class="metric-value" id="today-events">0</div>
+          <div class="metric-label">Eventos hoy</div>
+        </div>
+        <div class="card metric">
+          <span class="material-icons-outlined" style="color:var(--accent-blue)">access_time</span>
+          <div class="metric-value" id="last-detection" style="font-size:20px">--:--:--</div>
+          <div class="metric-label">Última detección</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="progress-header">
+          <span>Nivel de actividad</span>
+          <span id="activity-pct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="activity-bar" style="width:0%"></div></div>
+        <p class="subtitle" style="margin:8px 0 0">Intensidad del área monitoreada</p>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:8px">Actividad diaria</div>
+        <div class="chart" id="chart"></div>
+      </div>
+
+      <div class="card connection">
+        <div class="conn-icon"><span class="material-icons-outlined">wifi</span></div>
+        <span class="conn-text">Dispositivo conectado</span>
+        <div class="dot"></div>
+      </div>
+    </div>
+
+    <!-- EVENTOS -->
+    <div class="screen" id="screen-events">
+      <h1>Historial</h1>
+      <p class="subtitle">Registro de detecciones</p>
+      <div class="card date-filter">
+        <span class="material-icons-outlined">calendar_today</span>
+        <input type="date" id="filter-date">
+      </div>
+      <p class="subtitle" id="events-count">0 evento(s) encontrado(s)</p>
+      <div id="events-list"></div>
+    </div>
+
+    <!-- CONTROL -->
+    <div class="screen" id="screen-control">
+      <h1>Control</h1>
+      <p class="subtitle">Panel de configuración del sistema</p>
+
+      <div class="card">
+        <div class="control-row">
+          <div class="control-icon"><span class="material-icons-outlined">power_settings_new</span></div>
+          <div class="control-info">
+            <div class="control-title">Activar sistema</div>
+            <div class="control-sub" id="toggle-desc">El monitoreo está en ejecución</div>
+          </div>
+          <div class="switch on" id="system-switch" onclick="toggleSystem()"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="control-row">
+          <div class="control-icon"><span class="material-icons-outlined">tune</span></div>
+          <div class="control-info">
+            <div class="control-title">Sensibilidad del sensor</div>
+            <div class="control-sub" id="sensitivity-label">Sensibilidad media (nivel 6)</div>
+          </div>
+        </div>
+        <input type="range" min="1" max="10" value="6" id="sensitivity" oninput="updateSensitivity(this.value)">
+        <div class="range-labels"><span>Baja</span><span>Alta</span></div>
+      </div>
+
+      <div class="card">
+        <div class="control-row">
+          <div class="control-icon"><span class="material-icons-outlined">schedule</span></div>
+          <div class="control-info">
+            <div class="control-title">Horario de monitoreo</div>
+            <div class="control-sub" id="schedule-label">08:00 — 22:00</div>
+          </div>
+        </div>
+        <div class="time-row">
+          <span>Inicio</span>
+          <button class="time-btn" onclick="pickTime('start')"><span id="time-start">08:00</span> <span class="material-icons-outlined" style="font-size:16px">edit</span></button>
+        </div>
+        <hr class="divider">
+        <div class="time-row">
+          <span>Fin</span>
+          <button class="time-btn" onclick="pickTime('end')"><span id="time-end">22:00</span> <span class="material-icons-outlined" style="font-size:16px">edit</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="control-row">
+          <div class="control-icon"><span class="material-icons-outlined">notifications</span></div>
+          <div class="control-info">
+            <div class="control-title">Notificaciones</div>
+            <div class="control-sub">Alertas al detectar movimiento</div>
+          </div>
+          <div class="switch on" id="notif-switch" onclick="toggleNotif()"></div>
+        </div>
+      </div>
+
+      <button class="btn-save" onclick="saveConfig()">Aplicar configuración</button>
+    </div>
+
+    <!-- INFO -->
+    <div class="screen" id="screen-info">
+      <h1>Información</h1>
+      <p class="subtitle">Estado del dispositivo y estadísticas</p>
+
+      <div class="card">
+        <div class="info-header"><span class="material-icons-outlined">router</span> Dispositivo</div>
+        <div class="info-row"><span>ID</span><span>UCV-MG-2026-001</span></div>
+        <div class="info-row"><span>Modelo</span><span>PIR Sensor v2.1</span></div>
+        <div class="info-row"><span>Estado</span><span style="color:var(--active)">En línea</span></div>
+      </div>
+
+      <div class="card">
+        <div class="info-header"><span class="material-icons-outlined">analytics</span> Estadísticas generales</div>
+        <div class="info-row"><span>Total eventos (mes)</span><span id="stat-total">0</span></div>
+        <div class="info-row"><span>Promedio diario</span><span id="stat-avg">0</span></div>
+        <div class="info-row"><span>Día más activo</span><span>Lunes</span></div>
+      </div>
+
+      <div class="card">
+        <div class="info-header"><span class="material-icons-outlined">info</span> Sistema</div>
+        <div class="info-row"><span>Aplicación</span><span>Ucv Networking v1.0.0</span></div>
+        <div class="info-row"><span>Firmware</span><span>v2.1.3</span></div>
+        <div class="info-row"><span>Última sincronización</span><span>Hace 2 min</span></div>
+      </div>
+
+      <div class="brand">
+        <span class="material-icons-outlined">shield</span>
+        <div class="brand-name">Ucv Networking</div>
+        <p class="subtitle">Sistema inteligente de detección de movimiento</p>
+      </div>
+    </div>
+
+    <!-- NAV -->
+    <nav class="nav">
+      <button class="nav-item active" onclick="showTab(0)">
+        <span class="material-icons-outlined">dashboard</span> Inicio
+      </button>
+      <button class="nav-item" onclick="showTab(1)">
+        <span class="material-icons-outlined">history</span> Eventos
+      </button>
+      <button class="nav-item" onclick="showTab(2)">
+        <span class="material-icons-outlined">tune</span> Control
+      </button>
+      <button class="nav-item" onclick="showTab(3)">
+        <span class="material-icons-outlined">info</span> Info
+      </button>
+    </nav>
+
+    <div class="toast" id="toast">Configuración guardada correctamente</div>
+  </div>
+
+  <script>
+    const zones = ['Entrada principal', 'Pasillo norte', 'Área de servidores', 'Laboratorio redes'];
+    let events = [];
+    let hourly = Array(24).fill(0);
+    let isActive = true;
+    let sensitivity = 6;
+    let scheduleStart = '08:00';
+    let scheduleEnd = '22:00';
+
+    function seedEvents() {
+      const now = Date.now();
+      for (let i = 0; i < 18; i++) {
+        const ts = new Date(now - (i * 7 + Math.random() * 4) * 60000);
+        hourly[ts.getHours()]++;
+        events.push({ ts, zone: zones[Math.floor(Math.random() * zones.length)] });
+      }
+      events.sort((a, b) => b.ts - a.ts);
+    }
+
+    function fmtTime(d) {
+      return d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    function fmtDate(d) {
+      return d.toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' + fmtTime(d);
+    }
+    function todayStr() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function updateDashboard() {
+      const today = todayStr();
+      const todayEvents = events.filter(e => e.ts.toISOString().split('T')[0] === today);
+      document.getElementById('today-events').textContent = todayEvents.length;
+      document.getElementById('last-detection').textContent = events.length ? fmtTime(events[0].ts) : '--:--:--';
+      const maxH = Math.max(...hourly, 1);
+      const level = Math.min(todayEvents.length / (maxH * 3), 1);
+      const pct = Math.round(level * 100);
+      document.getElementById('activity-pct').textContent = pct + '%';
+      document.getElementById('activity-bar').style.width = pct + '%';
+      document.getElementById('stat-total').textContent = events.length;
+      document.getElementById('stat-avg').textContent = (events.length / 12).toFixed(1);
+      renderChart();
+    }
+
+    function renderChart() {
+      const chart = document.getElementById('chart');
+      const max = Math.max(...hourly, 1);
+      chart.innerHTML = hourly.map((v, h) => {
+        const hPct = (v / max) * 100;
+        const label = h % 4 === 0 ? `<div class="bar-label">${String(h).padStart(2,'0')}h</div>` : '<div class="bar-label"></div>';
+        return `<div class="bar-wrap"><div class="bar" style="height:${Math.max(hPct, 2)}%"></div>${label}</div>`;
+      }).join('');
+    }
+
+    function renderEvents() {
+      const dateVal = document.getElementById('filter-date').value;
+      const filtered = events.filter(e => e.ts.toISOString().split('T')[0] === dateVal);
+      document.getElementById('events-count').textContent = filtered.length + ' evento(s) encontrado(s)';
+      const list = document.getElementById('events-list');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty"><span class="material-icons-outlined">search_off</span><p style="margin-top:16px">No hay eventos en esta fecha</p></div>';
+        return;
+      }
+      list.innerHTML = filtered.map(e => `
+        <div class="card event-item">
+          <div class="event-icon"><span class="material-icons-outlined">motion_photos_on</span></div>
+          <div style="flex:1">
+            <div class="event-title">Movimiento detectado</div>
+            <div class="event-meta">${fmtDate(e.ts)}</div>
+            <div class="event-zone">Zona: ${e.zone}</div>
+          </div>
+          <span class="material-icons-outlined" style="color:var(--text-secondary);opacity:0.5">chevron_right</span>
+        </div>
+      `).join('');
+    }
+
+    function registerMotion() {
+      const now = new Date();
+      hourly[now.getHours()]++;
+      events.unshift({ ts: now, zone: zones[Math.floor(Math.random() * 2)] });
+      updateDashboard();
+      if (document.getElementById('screen-events').classList.contains('active')) renderEvents();
+    }
+
+    function toggleSystem() {
+      isActive = !isActive;
+      const sw = document.getElementById('system-switch');
+      const ring = document.getElementById('pulse-ring');
+      const label = document.getElementById('status-label');
+      const desc = document.getElementById('status-desc');
+      const toggleDesc = document.getElementById('toggle-desc');
+      sw.classList.toggle('on', isActive);
+      ring.classList.toggle('inactive', !isActive);
+      label.classList.toggle('inactive', !isActive);
+      label.textContent = isActive ? 'SISTEMA ACTIVO' : 'SISTEMA INACTIVO';
+      desc.textContent = isActive ? 'Monitoreo en tiempo real activo' : 'El sensor está en pausa';
+      toggleDesc.textContent = isActive ? 'El monitoreo está en ejecución' : 'El sistema está detenido';
+    }
+
+    function updateSensitivity(v) {
+      sensitivity = +v;
+      let lbl = 'Sensibilidad media';
+      if (v <= 3) lbl = 'Sensibilidad baja';
+      else if (v >= 8) lbl = 'Sensibilidad alta';
+      document.getElementById('sensitivity-label').textContent = `${lbl} (nivel ${v})`;
+    }
+
+    function toggleNotif() {
+      document.getElementById('notif-switch').classList.toggle('on');
+    }
+
+    function pickTime(which) {
+      const val = prompt('Ingresa la hora (HH:MM):', which === 'start' ? scheduleStart : scheduleEnd);
+      if (!val || !/^\d{2}:\d{2}$/.test(val)) return;
+      if (which === 'start') { scheduleStart = val; document.getElementById('time-start').textContent = val; }
+      else { scheduleEnd = val; document.getElementById('time-end').textContent = val; }
+      document.getElementById('schedule-label').textContent = scheduleStart + ' — ' + scheduleEnd;
+    }
+
+    function saveConfig() {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function showTab(i) {
+      document.querySelectorAll('.screen').forEach((s, j) => s.classList.toggle('active', j === i));
+      document.querySelectorAll('.nav-item').forEach((n, j) => n.classList.toggle('active', j === i));
+      if (i === 1) renderEvents();
+    }
+
+    document.getElementById('filter-date').value = todayStr();
+    document.getElementById('filter-date').addEventListener('change', renderEvents);
+
+    seedEvents();
+    updateDashboard();
+
+    setInterval(() => {
+      if (isActive && Math.random() < sensitivity / 12) registerMotion();
+    }, 8000);
+  </script>
+</body>
+</html>
